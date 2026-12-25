@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Мойдодыр: клиенты</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Мойдодыр"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eef7f6"><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>
+:root{--bg:#eef7f6;--ink:#063f42;--mut:#4d7274;--t:#087f82;--line:#cfe3e2;--y:#ffd93b;--red:#b3261e;color-scheme:light}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font:18px/1.4 -apple-system,system-ui,Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+#app{max-width:620px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+h1{font-size:29px;line-height:1.15;font-weight:800;overflow-wrap:anywhere}
+h2{font-size:21px;font-weight:750;margin:28px 0 10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;margin-bottom:10px}
+.lnk{color:var(--t);font-weight:650;min-height:48px;padding:0 2px;text-align:left}
+.mut{color:var(--mut);font-size:16px}
+.card{display:block;width:100%;text-align:left;background:#fff;border-radius:16px;padding:16px;margin-top:10px;overflow-wrap:anywhere}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.nm{font-size:20px;font-weight:750}
+.sale{background:var(--y);border-radius:14px;padding:13px 16px;font-weight:700;margin-top:12px}
+.dots{display:flex;gap:6px;align-items:center;flex:none}
+.d{width:34px;height:34px;border-radius:50%;border:2px solid #9fcac8;display:grid;place-items:center;font-size:15px;font-weight:750;color:var(--mut)}
+.d.on{background:var(--t);border-color:var(--t);color:#fff}
+.d.s{width:46px;height:46px;font-size:14px}.d.now{background:var(--y);border-color:var(--y);color:var(--ink)}
+.big .d{width:58px;height:58px;font-size:23px}.big .d.s{width:82px;height:82px;font-size:23px}.big{gap:12px;margin:12px 0 8px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:16px;background:var(--t);color:#fff;font-weight:700;font-size:19px;text-decoration:none;padding:8px 14px}
+.btn.o{background:#fff;color:var(--t);border:2px solid var(--line);font-size:18px}
+.btn.del{background:none;color:var(--red);margin-top:12px;font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.fix{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.fix .btn{max-width:588px;margin:auto}
+label,.lb{display:block;font-weight:650;margin:18px 0 6px}
+input,textarea{width:100%;min-width:0;min-height:54px;border:2px solid var(--line);border-radius:14px;background:#fff;padding:12px 14px;-webkit-appearance:none;appearance:none;text-align:left}
+input::-webkit-date-and-time-value{text-align:left}
+textarea{min-height:84px;resize:vertical;display:block}
+input:focus,textarea:focus{border-color:var(--t);outline:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:48px;padding:0 16px;border-radius:24px;border:2px solid var(--line);background:#fff;font-weight:600;font-size:17px}
+.chip.on{background:var(--t);border-color:var(--t);color:#fff}
+.err{color:var(--red);font-weight:650;margin-top:8px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(100px + env(safe-area-inset-bottom));max-width:560px;margin:auto;background:var(--ink);color:#fff;border-radius:14px;padding:14px 18px;text-align:center;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+</style></head><body><main id="app"></main><div id="toast" role="status"></div>
+<script>
+const KEY='moidodyr_clients_v1',$=s=>document.querySelector(s),app=$('#app');
+const TYPES=['Генеральная','Поддерживающая','После ремонта','Мойка окон','Химчистка','Другая'];
+let db={clients:[],backup:null},view={p:'list'},q='',only=false,F={};
+try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(!valid(d))throw 0;db=d}}
+catch(e){try{localStorage.setItem(KEY+'_broken',localStorage.getItem(KEY)||'')}catch(_){}}
+function valid(d){return d&&Array.isArray(d.clients)&&d.clients.every(c=>c&&typeof c.id=='string'&&typeof c.name=='string'&&Array.isArray(c.jobs)&&c.jobs.every(j=>j&&typeof j.id=='string'&&/^\d{4}-\d\d-\d\d$/.test(j.date)))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){alert('Не получилось сохранить: на телефоне нет места или открыт приватный режим.');return false}}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fd=s=>s.split('-').reverse().join('.');
+const num=s=>{const n=parseFloat(String(s??'').replace(/\s/g,'').replace(',','.'));return n>0?n:0};
+const money=n=>Math.round(n).toLocaleString('ru-RU')+' сом';
+const pl=(n,a,b,c)=>{const x=n%100,y=n%10;return n+' '+(x>10&&x<20?c:y==1?a:y>1&&y<5?b:c)};
+const jobsN=n=>pl(n,'уборка','уборки','уборок');
+const cl=i=>db.clients.find(c=>c.id==i),sorted=c=>[...c.jobs].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));
+const total=c=>(c.prev||0)+c.jobs.length,due=c=>total(c)%3==2;
+// какой по счёту будет уборка с этой датой
+const place=(c,date,skip)=>(c.prev||0)+c.jobs.filter(j=>j.id!=skip&&j.date<=date).length+1;
+const pay=j=>j.price*(1-(j.disc||0)/100);
+function wa(p){let d=String(p||'').replace(/\D/g,'');if(d.length==10&&d[0]=='0')d='996'+d.slice(1);else if(d.length==9)d='996'+d;return d}
+function dots(c,big){const k=total(c)%3;return `<div class="dots ${big?'big':''}" aria-label="Сделано ${k} из 3"><span class="d ${k>0?'on':''}">1</span><span class="d ${k>1?'on':''}">2</span><span class="d s ${k==2?'now':''}">−20%</span></div>`}
+let tt;function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+function go(v){history.pushState(v,'');view=v;draw();scrollTo(0,0)}
+function back(){history.back()}
+addEventListener('popstate',e=>{view=e.state||{p:'list'};draw();scrollTo(0,0)});
+const bar=(r='')=>`<div class="top"><button class="lnk" onclick="back()">‹ Назад</button>${r}</div>`;
+function draw(){
+ let c=view.c&&cl(view.c);if(view.c&&!c)view={p:'list'};
+ ({list,client,editClient,job,more}[view.p]||list)(c)}
+function list(){
+ app.innerHTML=`<div class="top"><h1>Клиенты</h1><button class="lnk" onclick="go({p:'more'})">Копия базы</button></div>
+ ${db.clients.length?`<input id="q" type="search" aria-label="Поиск" placeholder="Имя, номер или адрес" value="${esc(q)}">`:''}<div id="res"></div>
+ <div class="fix"><button class="btn" onclick="go({p:'editClient'})">Добавить клиента</button></div>`;
+ if($('#q'))$('#q').oninput=e=>{q=e.target.value;res()};res()}
+function res(){
+ const n=db.clients.filter(due).length;if(!n)only=false;
+ const s=q.trim().toLowerCase(),dg=s.replace(/\D/g,'');
+ const last=c=>c.jobs.reduce((m,j)=>j.date>m?j.date:m,'');
+ let a=db.clients.filter(c=>(!only||due(c))&&(!s||(c.name+' '+c.addr+' '+c.phone).toLowerCase().includes(s)||(dg.length>2&&String(c.phone).replace(/\D/g,'').includes(dg))));
+ a.sort((x,y)=>last(x)<last(y)?1:last(x)>last(y)?-1:x.name.localeCompare(y.name,'ru'));
+ $('#res').innerHTML=!db.clients.length?`<div class="card"><div class="nm">Пока никого нет</div><p class="mut" style="margin-top:6px">Добавьте первого клиента, потом отмечайте ему каждую уборку. На третью приложение само поставит скидку 20%.</p></div>`:
+ (n?`<div class="chips" style="margin-top:12px"><button class="chip ${only?'':'on'}" onclick="only=false;res()">Все: ${db.clients.length}</button><button class="chip ${only?'on':''}" onclick="only=true;res()">Следующая со скидкой: ${n}</button></div>`:'')+
+ (a.map(c=>`<button class="card" onclick="go({p:'client',c:'${esc(c.id)}'})"><div class="row"><div><div class="nm">${esc(c.name)}</div><div class="mut">${jobsN(total(c))}${last(c)?', последняя '+fd(last(c)):''}</div></div>${dots(c)}</div>${c.addr?`<div class="mut" style="margin-top:6px">${esc(c.addr)}</div>`:''}</button>`).join('')||'<p class="mut" style="margin-top:20px">Никого не нашлось.</p>')}
+function client(c){
+ const w=wa(c.phone),js=sorted(c),k=total(c)%3;
+ const msg=due(c)?`?text=${encodeURIComponent('Здравствуйте! Это Мойдодыр. Следующая уборка для вас со скидкой 20%.')}`:'';
+ app.innerHTML=bar(`<button class="lnk" onclick="go({p:'editClient',c:'${esc(c.id)}'})">Изменить</button>`)+`<h1>${esc(c.name)}</h1>
+ <p style="margin-top:6px">${[c.phone,c.addr,c.area?c.area+' м²':''].filter(Boolean).map(esc).join('<br>')}</p>${c.note?`<p class="mut" style="margin-top:6px;white-space:pre-wrap">${esc(c.note)}</p>`:''}
+ ${w?`<div class="two"><a class="btn o" href="tel:+${w}">Позвонить</a><a class="btn o" target="_blank" rel="noopener" href="https://wa.me/${w}${msg}">WhatsApp</a></div>`:''}
+ <div class="card">${dots(c,1)}<div style="font-weight:650">${k==2?'Следующая уборка со скидкой 20%':k==1?'До скидки ещё одна уборка':'До скидки ещё две уборки'}</div><div class="mut">Всего ${jobsN(total(c))}${c.prev?`, из них ${c.prev} до приложения`:''}</div></div>
+ <h2>Уборки</h2>${js.map((j,i)=>`<button class="card" onclick="go({p:'job',c:'${esc(c.id)}',j:'${esc(j.id)}'})"><div class="row"><div><div style="font-weight:700">${(c.prev||0)+i+1}. ${esc(j.type)}</div><div class="mut">${fd(j.date)}${j.area?', '+esc(j.area)+' м²':''}</div></div><div style="text-align:right;flex:none">${j.price?`<div style="font-weight:700">${money(pay(j))}</div>`:''}${j.disc?`<div class="mut">скидка ${+j.disc}%</div>`:''}</div></div>${j.note?`<div class="mut" style="margin-top:6px">${esc(j.note)}</div>`:''}</button>`).reverse().join('')||'<p class="mut">Ещё не отмечали.</p>'}
+ <div class="fix"><button class="btn" onclick="go({p:'job',c:'${esc(c.id)}'})">Отметить уборку</button></div>`}
+const f=(k,l,v,x='')=>`<label for="${k}">${l}</label><input id="${k}" value="${esc(v)}" autocomplete="off" ${x}>`;
+function editClient(c){
+ const o=c||{};
+ app.innerHTML=bar()+`<h1>${c?'Изменить клиента':'Новый клиент'}</h1>`+f('name','Имя',o.name)+f('phone','Номер',o.phone,'type="tel" placeholder="0700 123 456"')+f('addr','Адрес',o.addr)+f('area','Квадратура, м²',o.area,'inputmode="decimal"')+f('prev','Сколько уборок уже делали раньше',o.prev||'','inputmode="numeric" placeholder="0"')+
+ `<p class="mut" style="margin-top:6px">Только те, которые не будете вносить сюда. Они тоже идут в счёт до скидки.</p><label for="note">Заметка</label><textarea id="note" placeholder="Например: код домофона, есть собака">${esc(o.note)}</textarea><p class="err" id="err" role="alert"></p>
+ ${c?'<button class="btn del" id="del">Удалить клиента</button>':''}<div class="fix"><button class="btn" id="ok">Сохранить</button></div>`;
+ $('#ok').onclick=()=>{const g=k=>$('#'+k).value.trim();if(!g('name')){$('#err').textContent='Напишите имя клиента.';$('#name').focus();return}
+  const v={name:g('name'),phone:g('phone'),addr:g('addr'),area:num(g('area'))||'',prev:Math.floor(num(g('prev'))),note:g('note')};
+  const old=JSON.stringify(db);let n=c;if(c)Object.assign(c,v);else db.clients.push(n={id:id(),jobs:[],...v});
+  if(!save()){db=JSON.parse(old);return}
+  if(c)back();else{view={p:'client',c:n.id};history.replaceState(view,'');draw();scrollTo(0,0)}toast('Сохранено')};
+ if(c)$('#del').onclick=()=>{if(confirm(`Удалить клиента «${c.name}» и все его уборки? Вернуть можно будет только из копии базы.`)){db.clients=db.clients.filter(x=>x!=c);save();history.go(-2);toast('Клиент удалён')}}}
+function job(c){
+ const j=view.j&&c.jobs.find(x=>x.id==view.j);if(view.j&&!j)return client(c);
+ F=j?{type:j.type,disc:+j.disc||0,hand:true}:{type:'Генеральная',disc:0,hand:false};
+ app.innerHTML=bar()+`<h1>${j?'Изменить уборку':'Новая уборка'}</h1><p class="mut">${esc(c.name)}</p><div id="info"></div>
+ ${f('date','Дата',j?j.date:today(),'type="date"')}<div class="lb">Какая уборка</div><div class="chips" id="ty"></div>
+ ${f('area','Квадратура, м²',j?j.area:c.area,'inputmode="decimal"')}${f('price','Цена без скидки, сом',j&&j.price||'','inputmode="decimal" placeholder="Можно не заполнять"')}
+ <div class="lb">Скидка</div><div class="chips" id="di"></div><p id="sum" style="font-size:21px;font-weight:750;margin-top:14px"></p>
+ <label for="note">Заметка</label><textarea id="note">${esc(j?j.note:'')}</textarea><p class="err" id="err" role="alert"></p>
+ ${j?'<button class="btn del" id="del">Удалить уборку</button>':''}<div class="fix"><button class="btn" id="ok">Сохранить</button></div>`;
+ const up=()=>{const n=place(c,$('#date').value||today(),j&&j.id),t=n%3==0;if(!F.hand)F.disc=t?20:0;
+  $('#info').innerHTML=t?`<div class="sale">Это ${n}-я уборка, скидка 20%</div>`:`<p class="mut">Это ${n}-я уборка</p>`;
+  $('#ty').innerHTML=[...new Set([...TYPES,F.type])].map(x=>`<button class="chip ${x==F.type?'on':''}" data-t="${esc(x)}">${esc(x)}</button>`).join('');
+  $('#di').innerHTML=[0,10,15,20].map(x=>`<button class="chip ${x==F.disc?'on':''}" data-d="${x}">${x?x+'%':'Без скидки'}</button>`).join('');
+  const p=num($('#price').value);$('#sum').textContent=p?'К оплате: '+money(p*(1-F.disc/100)):''};
+ $('#ty').onclick=e=>{if(e.target.dataset.t){F.type=e.target.dataset.t;up()}};
+ $('#di').onclick=e=>{if(e.target.dataset.d){F.disc=+e.target.dataset.d;F.hand=true;up()}};
+ $('#date').onchange=$('#price').oninput=up;up();
+ $('#ok').onclick=()=>{const d=$('#date').value;if(!d){$('#err').textContent='Выберите дату.';return}
+  const v={date:d,type:F.type,area:num($('#area').value)||'',price:num($('#price').value),disc:F.disc,note:$('#note').value.trim()};
+  const old=JSON.stringify(db);if(j)Object.assign(j,v);else c.jobs.push({id:id(),at:Date.now(),...v});
+  if(!save()){db=JSON.parse(old);return}
+  back();toast(!j&&due(c)?'Сохранено. Следующая со скидкой 20%':'Сохранено')};
+ if(j)$('#del').onclick=()=>{if(confirm('Удалить эту уборку? Счёт до скидки изменится.')){c.jobs=c.jobs.filter(x=>x!=j);save();back();toast('Уборка удалена')}}}
+function more(){
+ app.innerHTML=bar()+`<h1>Копия базы</h1><p style="margin-top:10px">Все клиенты хранятся только на этом телефоне. Если телефон потеряется или приложение удалят, база пропадёт. Раз в неделю сохраняйте копию, например себе в WhatsApp.</p>
+ <p class="mut" style="margin:12px 0 16px">${db.backup?'Последняя копия: '+fd(db.backup):'Копию ещё не делали'}</p>
+ <button class="btn" id="ex">Сохранить копию</button><button class="btn o" id="im" style="margin-top:12px">Загрузить из копии</button><input type="file" id="fi" accept=".json,application/json" hidden>`;
+ $('#ex').onclick=async()=>{const name='Мойдодыр клиенты '+today()+'.json',file=new File([JSON.stringify({...db,backup:today()})],name,{type:'application/json'});
+  const done=()=>{db.backup=today();save();if(view.p=='more')more();toast('Копия сохранена')};
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return done()}catch(e){if(e.name=='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);done()};
+ $('#im').onclick=()=>$('#fi').click();
+ $('#fi').onchange=async e=>{const x=e.target.files[0];e.target.value='';if(!x)return;let d;try{d=JSON.parse(await x.text());if(!valid(d))throw 0}catch(_){return alert('Это не копия базы Мойдодыра. Выберите другой файл.')}
+  if(!confirm(`В копии ${pl(d.clients.length,'клиент','клиента','клиентов')}, сейчас в приложении ${db.clients.length}. Заменить базу копией?`))return;
+  const old=db;db=d;if(!save()){db=old;return}back();toast('База загружена')}}
+history.replaceState(view,'');draw();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
