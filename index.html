@@ -67,28 +67,19 @@ button.ck::after{content:"";position:absolute;inset:-9px}
 </style></head><body><main id="app"></main><div id="toast" role="status"></div>
 <script>
 const KEY='moidodyr_clients_v1',$=s=>document.querySelector(s),app=$('#app');
-const TYPES=['Генеральная','Поддерживающая','После ремонта','Мойка окон','Химчистка','Другая'];
 const TABS=[['list','Главная'],['tpls','Шаблоны'],['plan','График'],['sums','Итоги']];
-const PICS=[['p1.jpg','Третья со скидкой'],['p2.jpg','Что мы убираем'],['p3.jpg','Как заказать'],['p4.jpg','Скидки']];
-const TPL=[
-['t1','Первое сообщение','Здравствуйте! Это клининговая компания Мойдодыр. Делаем генеральную и поддерживающую уборку, уборку после ремонта, моем окна и чистим мебель. Напишите, что нужно убрать, и мы посчитаем стоимость.',1],
-['t2','Что нужно для расчёта','Чтобы посчитать стоимость, напишите, пожалуйста:\n1. Адрес\n2. Квадратура\n3. Какая нужна уборка\n4. Когда вам удобно\nЕсли можно, пришлите пару фото.',1],
-['t3','Скидки','Каждая третья уборка у нас со скидкой 20%. Ещё есть скидки 10% для будущих мам и 15% для пенсионеров.',1],
-['t4','Запись подтверждена','Записали вас на уборку [дата]. Адрес: [адрес]. Если планы изменятся, напишите нам заранее.'],
-['t5','Напоминание','Здравствуйте! Это Мойдодыр. Напоминаем про уборку [дата], адрес: [адрес]. Всё в силе?'],
-['t6','После уборки','Спасибо, что выбрали Мойдодыр! Всё ли вам понравилось? Если что-то нужно поправить, напишите нам.'],
-['t7','Следующая со скидкой','Здравствуйте! Это Мойдодыр. Следующая уборка для вас со скидкой 20%. Напишите, когда вам удобно.']];
+const PICS=[['p1.jpg','Третья со скидкой']];
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let db=fix({clients:[]}),view={p:'list'},q='',only=false,F={},month='';
 try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(!valid(d))throw 0;db=fix(d)}}
 catch(e){try{localStorage.setItem(KEY+'_broken',localStorage.getItem(KEY)||'')}catch(_){}}
 function valid(d){return d&&Array.isArray(d.clients)&&d.clients.every(c=>c&&typeof c.id=='string'&&typeof c.name=='string'&&Array.isArray(c.jobs)&&c.jobs.every(j=>j&&typeof j.id=='string'&&/^\d{4}-\d\d-\d\d$/.test(j.date)))}
 // старая база: один адрес у клиента, все уборки уже сделаны
-function fix(d){d.tpl=d.tpl||{};d.own=d.own||[];d.clients.forEach(c=>{if(!Array.isArray(c.objs)||!c.objs.length){c.objs=[{id:'o1',name:'',addr:c.addr||'',area:c.area||''}];delete c.addr;delete c.area}
+function fix(d){d.own=d.own||[];Object.values(d.tpl||{}).forEach(t=>d.own.push({id:id(),title:'Мой текст',text:t}));delete d.tpl;d.clients.forEach(c=>{if(!Array.isArray(c.objs)||!c.objs.length){c.objs=[{id:'o1',name:'',addr:c.addr||'',area:c.area||''}];delete c.addr;delete c.area}
  c.jobs.forEach(j=>{if(j.done===undefined)j.done=true;if(!c.objs.some(o=>o.id==j.obj))j.obj=c.objs[0].id})});return d}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){alert('Не получилось сохранить: на телефоне нет места или открыт приватный режим.');return false}}
 function commit(fn){const old=JSON.stringify(db);fn();if(save())return true;db=JSON.parse(old);return false}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>iso(new Date()),fd=s=>s.split('-').reverse().join('.');
 const num=s=>{const n=parseFloat(String(s??'').replace(/\s/g,'').replace(',','.'));return n>0?n:0};
@@ -114,9 +105,9 @@ function draw(){let c=view.c&&cl(view.c);if(view.c&&!c)view={p:'list'};
  ({list,tpls,plan,sums,client,editClient,job,more,tpl}[view.p]||list)(c)}
 const CK='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11.5l5 5 9-11" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // строка уборки: слева галочка, справа дата и сумма
-function row(c,j,n,who){const o=ob(c,j.obj),d=disc(c,j),a="'"+esc(c.id)+"','"+esc(j.id)+"'";
- return `<div class="jr"><button class="ck ${j.done?'on':''}" role="checkbox" aria-checked="${j.done}" aria-label="${n}-я уборка сделана" onclick="tick(${a})">${j.done?CK:''}</button>
- <button class="jb" onclick="go({p:'job',c:'${esc(c.id)}',j:'${esc(j.id)}'})"><span><b>${who?esc(c.name):n+'-я, '+fd(j.date)}</b><span class="mut">${esc(j.type)}${who?', '+n+'-я уборка':''}${c.objs.length>1||who?(on(c,o)&&(o.name||o.addr)?'<br>'+esc(who?[o.name,o.addr].filter(Boolean).join(', '):on(c,o)):''):''}</span></span>
+function row(c,j,n,who,inn){const o=ob(c,j.obj),d=disc(c,j),a="'"+esc(c.id)+"','"+esc(j.id)+"'";
+ return `<div class="jr">${inn?'':`<button class="ck ${j.done?'on':''}" role="checkbox" aria-checked="${j.done}" aria-label="${n}-я уборка сделана" onclick="tick(${a})">${j.done?CK:''}</button>`}
+ <button class="jb" onclick="go({p:'job',c:'${esc(c.id)}',j:'${esc(j.id)}'})"><span><b>${who?esc(c.name):n+'-я, '+fd(j.date)}</b><span class="mut">${esc(j.type)}${inn&&!j.done?', ещё не сделана':''}${who?', '+n+'-я уборка':''}${c.objs.length>1||who?(on(c,o)&&(o.name||o.addr)?'<br>'+esc(who?[o.name,o.addr].filter(Boolean).join(', '):on(c,o)):''):''}</span></span>
  <span class="r">${j.price?`<b>${money(pay(c,j))}</b>`:'<span class="mut">без суммы</span>'}${d?`<span class="tag">−${d}%</span>`:''}</span></button></div>`}
 function slots(c){const s=sorted(c),T=total(c),p=c.prev||0,st=T&&T%3==0?T-3:T-T%3;let h='';
  for(let n=st+1;n<=Math.max(st+3,T+1);n++){
@@ -131,12 +122,14 @@ function tick(ci,ji){const c=cl(ci),j=c.jobs.find(x=>x.id==ji),y=scrollY;
  draw();scrollTo(0,y);const k=cl(ci);toast(k.jobs.find(x=>x.id==ji).done?(due(k)?'Отмечено. Следующая со скидкой 20%':'Отмечено'):'Галочка снята')}
 function list(){
  app.innerHTML=`<div class="top"><h1>Клиенты</h1><button class="btn sm" onclick="go({p:'editClient'})">Добавить</button></div>
- ${db.clients.length?`<input id="q" type="search" aria-label="Поиск" placeholder="Имя, номер или адрес" value="${esc(q)}">`:''}<div id="res"></div>${tabs()}`;
+ <input id="q" type="search" aria-label="Найти клиента" placeholder="Найти: имя, номер или адрес" value="${esc(q)}" autocomplete="off" enterkeyhint="search"><div id="res"></div>${tabs()}`;
  if($('#q'))$('#q').oninput=e=>{q=e.target.value;res()};res()}
 function res(){
  const n=db.clients.filter(due).length;if(!n)only=false;
- const s=q.trim().toLowerCase(),dg=s.replace(/\D/g,''),last=c=>c.jobs.reduce((m,j)=>j.date>m?j.date:m,'');
- let a=db.clients.filter(c=>(!only||due(c))&&(!s||(c.name+' '+c.phone+' '+c.objs.map(o=>o.name+' '+o.addr).join(' ')).toLowerCase().includes(s)||(dg.length>2&&String(c.phone).replace(/\D/g,'').includes(dg))));
+ const nz=t=>String(t||'').toLowerCase().replace(/ё/g,'е'),ws=nz(q).split(/[\s,.]+/).filter(Boolean),dg=/^[\d\s()+-]+$/.test(q)?q.replace(/\D/g,''):'',last=c=>c.jobs.reduce((m,j)=>j.date>m?j.date:m,'');
+ const ph=c=>{const w=wa(c.phone);return w+' '+w.replace(/^996/,'0')+' '+String(c.phone).replace(/\D/g,'')};
+ const hit=c=>{const t=nz(c.name+' '+c.objs.map(o=>o.name+' '+o.addr).join(' '));return ws.every(x=>t.includes(x))||(dg.length>2&&ph(c).includes(dg))};
+ let a=db.clients.filter(c=>(!only||due(c))&&(!ws.length||hit(c)));
  a.sort((x,y)=>last(x)<last(y)?1:last(x)>last(y)?-1:x.name.localeCompare(y.name,'ru'));
  $('#res').innerHTML=!db.clients.length?`<div class="card"><div class="nm">Пока никого нет</div><p class="mut" style="margin:6px 0 14px">Сохраните клиента, потом отмечайте галочкой каждую уборку. На третью скидка 20% поставится сама.</p><button class="btn" onclick="go({p:'editClient'})">Добавить клиента</button></div>`:
  (n?`<div class="chips" style="margin-top:12px"><button class="chip ${only?'':'on'}" onclick="only=false;res()">Все: ${db.clients.length}</button><button class="chip ${only?'on':''}" onclick="only=true;res()">Следующая −20%: ${n}</button></div>`:'')+
@@ -147,7 +140,7 @@ function client(c){
  ${c.phone?`<p style="margin-top:6px">${esc(c.phone)}</p>`:''}${c.note?`<p class="mut" style="margin-top:6px;white-space:pre-wrap">${esc(c.note)}</p>`:''}
  ${w?`<div class="two"><a class="btn o" href="tel:+${w}">Позвонить</a><button class="btn o" onclick="go({p:'tpls',c:'${I}'})">Написать</button></div>`:''}
  <div class="${k==2?'sale':'card'}" style="font-weight:700">Сделано ${jobsN(made(c))}. ${k==2?'Следующая со скидкой 20%':k==1?'До скидки ещё одна':'До скидки ещё две'}</div>
- <h2>Уборки</h2><div class="card">${s.map((j,i)=>row(c,j,p+i+1)).reverse().join('')||'<p class="mut">Ещё не записывали.</p>'}${p?`<p class="mut" style="padding-top:12px">И ещё ${jobsN(p)} до приложения</p>`:''}</div>
+ <h2>Уборки</h2><div class="card">${s.map((j,i)=>row(c,j,p+i+1,0,1)).reverse().join('')||'<p class="mut">Ещё не записывали.</p>'}${p?`<p class="mut" style="padding-top:12px">И ещё ${jobsN(p)} до приложения</p>`:''}</div>
  <h2>${c.objs.length>1?'Объекты':'Объект'}</h2>${c.objs.map(o=>`<div class="card"><b>${esc(on(c,o))}</b><div class="mut">${[o.name&&o.addr,o.area&&o.area+' м²',jobsN(c.jobs.filter(j=>j.done&&j.obj==o.id).length)+' сделано'].filter(Boolean).map(esc).join('<br>')}</div></div>`).join('')}
  <button class="btn o" style="margin-top:12px" onclick="go({p:'editClient',c:'${I}',add:1})">Добавить объект</button>
  <div class="fix"><button class="btn" onclick="go({p:'job',c:'${I}'})">Записать уборку</button></div>`}
@@ -173,29 +166,24 @@ function editClient(c){
 function job(c){
  const j=view.j&&c.jobs.find(x=>x.id==view.j);if(view.j&&!j)return client(c);
  const li=sorted(c).pop();
- F=j?{type:j.type,obj:j.obj,done:j.done,auto:!!j.auto,disc:disc(c,j)}:{type:li?li.type:'Генеральная',obj:li?li.obj:c.objs[0].id,done:!!view.done,auto:true,disc:0};
+ F=j?{type:j.type,obj:j.obj,done:j.done,auto:!!j.auto,disc:disc(c,j)}:{type:'Генеральная',obj:li?li.obj:c.objs[0].id,done:!!view.done,auto:true,disc:0};
  const nid=j?j.id:id(),at=j?j.at||0:Date.now();
  app.innerHTML=bar()+`<h1>${j?'Уборка':'Новая уборка'}</h1><p class="mut">${esc(c.name)}</p><div id="info"></div>
  ${f('date','Дата',j?j.date:today(),'type="date"')}${f('price','Сумма без скидки, сом',j&&j.price||'','inputmode="decimal"')}<p id="sum" style="font-size:21px;font-weight:750;margin-top:10px"></p>
- <button class="card row" id="dn" role="checkbox" style="justify-content:flex-start;margin-top:16px"></button>
- ${c.objs.length>1?'<div class="lb">Объект</div><div class="chips" id="ob"></div>':''}<div class="lb">Какая уборка</div><div class="chips" id="ty"></div>
+ ${c.objs.length>1?'<div class="lb">Объект</div><div class="chips" id="ob"></div>':''}
  ${f('area','Квадратура, м²',j?j.area:ob(c,F.obj).area,'inputmode="decimal"')}<div class="lb">Скидка</div><div class="chips" id="di"></div>
  <label for="note">Заметка</label><textarea id="note">${esc(j?j.note:'')}</textarea><p class="err" id="err" role="alert"></p>
  ${j?'<button class="btn del" id="del">Удалить уборку</button>':''}<div class="fix"><button class="btn" id="ok">Сохранить</button></div>`;
  const up=()=>{const n=place(c,{id:nid,date:$('#date').value||today(),at});if(F.auto&&!(j&&j.done))F.disc=n%3==0?20:0;
   $('#info').innerHTML=n%3==0?`<div class="sale">Это ${n}-я уборка, скидка 20%</div>`:`<p class="mut">Это ${n}-я уборка</p>`;
-  $('#dn').innerHTML=`<span class="ck ${F.done?'on':''}">${F.done?CK:''}</span><b>${F.done?'Уборка сделана':'Ещё не сделана'}</b>`;$('#dn').setAttribute('aria-checked',F.done);
   if($('#ob'))$('#ob').innerHTML=c.objs.map(o=>`<button class="chip ${o.id==F.obj?'on':''}" data-o="${esc(o.id)}">${esc(on(c,o))}</button>`).join('');
-  $('#ty').innerHTML=[...new Set([...TYPES,F.type])].map(x=>`<button class="chip ${x==F.type?'on':''}" data-t="${esc(x)}">${esc(x)}</button>`).join('');
   $('#di').innerHTML=[0,10,15,20].map(x=>`<button class="chip ${x==F.disc?'on':''}" data-d="${x}">${x?x+'%':'Без скидки'}</button>`).join('');
   const p=num($('#price').value);$('#sum').textContent=p&&F.disc?'Со скидкой: '+money(p*(1-F.disc/100)):''};
- $('#dn').onclick=()=>{F.done=!F.done;up()};
  if($('#ob'))$('#ob').onclick=e=>{const o=e.target.dataset.o;if(o){F.obj=o;$('#area').value=ob(c,o).area||'';up()}};
- $('#ty').onclick=e=>{if(e.target.dataset.t){F.type=e.target.dataset.t;up()}};
  $('#di').onclick=e=>{if(e.target.dataset.d){F.disc=+e.target.dataset.d;F.auto=false;up()}};
  $('#date').onchange=$('#price').oninput=up;up();
- $('#ok').onclick=()=>{const d=$('#date').value;if(!d||F.done&&d>today()){$('#err').textContent=d?'Дата ещё не наступила. Снимите галочку или поменяйте дату.':'Выберите дату.';return}
-  const v={date:d,type:F.type,obj:F.obj,area:num($('#area').value)||'',price:num($('#price').value),disc:F.disc,auto:F.auto,done:F.done,note:$('#note').value.trim()};
+ $('#ok').onclick=()=>{const d=$('#date').value;if(!d){$('#err').textContent='Выберите дату.';return}
+  const v={date:d,type:F.type,obj:F.obj,area:num($('#area').value)||'',price:num($('#price').value),disc:F.disc,auto:F.auto,done:F.done&&d<=today(),note:$('#note').value.trim()};
   if(!commit(()=>{if(j)Object.assign(j,v);else c.jobs.push({id:nid,at,...v})}))return;
   back();toast(v.done&&due(c)?'Сохранено. Следующая со скидкой 20%':'Сохранено')};
  if(j)$('#del').onclick=()=>{if(confirm('Удалить эту уборку? Счёт до скидки изменится.')&&commit(()=>{c.jobs=c.jobs.filter(x=>x!=j)})){back();toast('Уборка удалена')}}}
@@ -206,22 +194,19 @@ function plan(){
  app.innerHTML=`<div class="top"><h1>График</h1></div>${Object.entries(g).map(([k,a])=>`<h2 class="cap">${k}</h2><div class="card">${a.map(x=>row(x.c,x.j,place(x.c,x.j),1)+(x.j.date<t?`<p class="mut" style="padding-left:52px">${fd(x.j.date)}</p>`:'')).join('')}</div>`).join('')||'<div class="card"><div class="nm">Записей нет</div><p class="mut" style="margin-top:6px">Откройте клиента и нажмите «Записать уборку». Пока галочки нет, она будет здесь.</p></div>'}${tabs()}`}
 function sums(){
  month=month||today().slice(0,7);const [y,m]=month.split('-').map(Number),a=all().filter(x=>x.j.done&&x.j.date.startsWith(month));
- const s=a.reduce((n,x)=>n+pay(x.c,x.j),0),ds=a.reduce((n,x)=>n+x.j.price-pay(x.c,x.j),0),no=a.filter(x=>!x.j.price).length,ty={};
- a.forEach(x=>{const t=ty[x.j.type]=ty[x.j.type]||[0,0];t[0]++;t[1]+=pay(x.c,x.j)});
+ const s=a.reduce((n,x)=>n+pay(x.c,x.j),0),ds=a.reduce((n,x)=>n+x.j.price-pay(x.c,x.j),0),no=a.filter(x=>!x.j.price).length;
  const ln=(l,v)=>`<div class="row ln"><span>${l}</span><b>${v}</b></div>`;
  app.innerHTML=`<div class="top"><h1>Итоги</h1></div><div class="row"><button class="btn o sm" aria-label="Прошлый месяц" onclick="mon(-1)">‹</button><b class="cap">${new Date(y,m-1,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'})}</b><button class="btn o sm" aria-label="Следующий месяц" onclick="mon(1)">›</button></div>
  <div class="card"><div class="mut">Сумма за сделанные уборки</div><div style="font-size:34px;font-weight:800">${money(s)}</div>${no?`<div class="mut">Ещё ${jobsN(no)} без суммы</div>`:''}</div>
  <div class="card">${ln('Сделано уборок',a.length)}${ln('Клиентов',new Set(a.map(x=>x.c.id)).size)}${ln('Дали скидок',money(ds))}</div>
- ${a.length?`<h2>По видам</h2><div class="card">${Object.entries(ty).sort((p,q)=>q[1][0]-p[1][0]).map(([k,v])=>ln(esc(k)+', '+v[0],money(v[1]))).join('')}</div>`:''}
  <h2>Копия базы</h2><p class="mut" style="margin-bottom:12px">${db.backup?'Последняя: '+fd(db.backup):'Ещё не делали'}</p><button class="btn o" onclick="go({p:'more'})">Сохранить или загрузить копию</button>${tabs()}`}
 function mon(k){const [y,m]=month.split('-').map(Number);month=iso(new Date(y,m-1+k,1)).slice(0,7);sums()}
 const blobs={};
 function tpls(c){
- const it=(i,t,x)=>`<button class="card" onclick="go({p:'tpl',t:'${esc(i)}'${c?`,k:'${esc(c.id)}'`:''}})"><b>${esc(t)}</b><span class="mut cut">${esc(x)}</span></button>`,tx=t=>db.tpl[t[0]]??t[2];
  app.innerHTML=(c?bar():'')+`${c?`<h1>Написать</h1><p class="mut">${esc(c.name)}</p><a class="btn o" style="margin-top:12px" target="_blank" rel="noopener" href="https://wa.me/${wa(c.phone)}">Открыть чат без шаблона</a>`:'<div class="top"><h1>Шаблоны</h1></div>'}
- <h2>Картинки</h2><div class="two" style="margin-top:0">${PICS.map(([u,n])=>`<button class="pic" data-u="${u}" data-n="${n}"><img src="${u}" alt="${n}" width="1080" height="1350"><span>Отправить</span></button>`).join('')}</div>
- <h2>Новым клиентам</h2>${TPL.filter(t=>t[3]).map(t=>it(t[0],t[1],tx(t))).join('')}<h2>Постоянным клиентам</h2>${TPL.filter(t=>!t[3]).map(t=>it(t[0],t[1],tx(t))).join('')}
- ${db.own.length?`<h2>Мои шаблоны</h2>${db.own.map(t=>it(t.id,t.title,t.text)).join('')}`:''}${c?'':`<button class="btn o" style="margin-top:16px" onclick="go({p:'tpl'})">Добавить свой шаблон</button>${tabs()}`}`;
+ <h2>Картинка</h2>${PICS.map(([u,n])=>`<button class="pic" style="width:100%;max-width:340px;display:block" data-u="${u}" data-n="${n}"><img src="${u}" alt="Каждая третья уборка со скидкой 20%" width="1080" height="1350"><span>Отправить</span></button>`).join('')}
+ <h2>Тексты</h2>${db.own.map(t=>`<button class="card" onclick="go({p:'tpl',t:'${esc(t.id)}'${c?`,k:'${esc(c.id)}'`:''}})"><b>${esc(t.title)}</b><span class="mut cut">${esc(t.text)}</span></button>`).join('')||'<p class="mut">Пока пусто. Добавьте первый текст, он сохранится здесь.</p>'}
+ ${c?'':`<button class="btn" style="margin-top:16px" onclick="go({p:'tpl'})">Добавить шаблон</button>${tabs()}`}`;
  PICS.forEach(([u])=>{if(!blobs[u])fetch(u).then(r=>r.ok?r.blob():0).then(b=>{if(b)blobs[u]=b}).catch(()=>{})});
  document.querySelectorAll('.pic').forEach(b=>b.onclick=()=>pic(b.dataset.u,b.dataset.n))}
 async function pic(u,n){const b=blobs[u];if(!b)return toast('Картинка ещё грузится, нажмите ещё раз');const file=new File([b],'Мойдодыр '+n+'.jpg',{type:'image/jpeg'});
@@ -229,20 +214,17 @@ async function pic(u,n){const b=blobs[u];if(!b)return toast('Картинка е
  dl(file);toast('Картинка сохранена')}
 function dl(file){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}
 function tpl(){
- const c=view.k&&cl(view.k),b=TPL.find(t=>t[0]==view.t),o=db.own.find(t=>t.id==view.t);if(view.t&&!b&&!o)return tpls();
- let x=b?db.tpl[b[0]]??b[2]:o?o.text:'';
- if(c){const j=sorted(c).find(j=>!j.done),h=j?ob(c,j.obj):c.objs.length==1?c.objs[0]:{};if(j)x=x.split('[дата]').join(fd(j.date));if(h.addr)x=x.split('[адрес]').join(h.addr)}
- app.innerHTML=bar()+`<h1>${b?b[1]:o?esc(o.title):'Новый шаблон'}</h1>${c?`<p class="mut">${esc(c.name)}</p>`:''}${b?'':c?'':f('tt','Название',o&&o.title)}
- <label for="tx">Текст</label><textarea id="tx" style="min-height:230px">${esc(x)}</textarea><p class="mut" style="margin-top:6px">${c?'Можно поправить перед отправкой, сам шаблон не изменится.':'Вместо [дата] и [адрес] приложение подставит данные, если писать со страницы клиента.'}</p><p class="err" id="err" role="alert"></p>
- <button class="btn o" id="cp" style="margin-top:12px">Скопировать текст</button>${c?'':'<button class="btn o" id="sv" style="margin-top:12px">Сохранить шаблон</button>'}
- ${!c&&b&&db.tpl[b[0]]!=null?'<button class="btn del" id="rs">Вернуть исходный текст</button>':''}${!c&&o?'<button class="btn del" id="rs">Удалить шаблон</button>':''}
- <div class="fix"><button class="btn" id="ok">Отправить в WhatsApp</button></div>`;
- const T=()=>$('#tx').value.trim(),ready=()=>{const e=!T()?'Напишите текст.':/\[(дата|адрес)\]/.test(T())?'Впишите в текст дату и адрес вместо скобок.':'';$('#err').textContent=e;return !e};
- $('#ok').onclick=()=>{if(ready())open('https://wa.me/'+(c?wa(c.phone):'')+'?text='+encodeURIComponent(T()),'_blank','noopener')};
- $('#cp').onclick=async()=>{if(!ready())return;try{await navigator.clipboard.writeText(T())}catch(e){$('#tx').select();document.execCommand('copy')}toast('Скопировано')};
- if($('#sv'))$('#sv').onclick=()=>{const n=$('#tt')&&$('#tt').value.trim();if(!T()||(!b&&!n)){$('#err').textContent='Заполните название и текст.';return}
-  if(commit(()=>{if(b)db.tpl[b[0]]=T();else if(o){o.title=n;o.text=T()}else db.own.push({id:id(),title:n,text:T()})})){back();toast('Шаблон сохранён')}};
- if($('#rs'))$('#rs').onclick=()=>{if(confirm(b?'Вернуть исходный текст?':'Удалить этот шаблон?')&&commit(()=>{if(b)delete db.tpl[b[0]];else db.own=db.own.filter(t=>t!=o)})){back();toast('Готово')}}}
+ const c=view.k&&cl(view.k),o=db.own.find(t=>t.id==view.t);if(view.t&&!o){view={p:'tpls'};return tpls()}
+ app.innerHTML=bar()+`<h1>${c?esc(o.title):o?'Шаблон':'Новый шаблон'}</h1>${c?`<p class="mut">${esc(c.name)}</p>`:f('tt','Заголовок',o&&o.title)+'<p class="mut" style="margin-top:6px">Виден только вам, клиенту уйдёт один текст.</p>'}
+ <label for="tx">Текст</label><textarea id="tx" style="min-height:230px">${esc(o&&o.text)}</textarea>${c?'<p class="mut" style="margin-top:6px">Можно поправить перед отправкой, сам шаблон не изменится.</p>':''}<p class="err" id="err" role="alert"></p>
+ ${o?`<button class="btn o" id="wa" style="margin-top:12px">Отправить в WhatsApp</button><button class="btn o" id="cp" style="margin-top:12px">Скопировать текст</button>`:''}${o&&!c?'<button class="btn del" id="rm">Удалить шаблон</button>':''}
+ ${c?'':'<div class="fix"><button class="btn" id="sv">Сохранить</button></div>'}`;
+ const T=()=>$('#tx').value.trim(),ready=()=>{$('#err').textContent=T()?'':'Напишите текст.';return !!T()};
+ if(o){$('#wa').onclick=()=>{if(ready())open('https://wa.me/'+(c?wa(c.phone):'')+'?text='+encodeURIComponent(T()),'_blank','noopener')};
+  $('#cp').onclick=async()=>{if(!ready())return;try{await navigator.clipboard.writeText(T())}catch(e){$('#tx').select();document.execCommand('copy')}toast('Скопировано')}}
+ if(!c)$('#sv').onclick=()=>{const n=$('#tt').value.trim();if(!n||!T()){$('#err').textContent=n?'Напишите текст.':'Напишите заголовок.';return}
+  if(commit(()=>{if(o){o.title=n;o.text=T()}else db.own.push({id:id(),title:n,text:T()})})){back();toast('Шаблон сохранён')}};
+ if($('#rm'))$('#rm').onclick=()=>{if(confirm('Удалить этот шаблон?')&&commit(()=>{db.own=db.own.filter(t=>t!=o)})){back();toast('Шаблон удалён')}}}
 function more(){
  app.innerHTML=bar()+`<h1>Копия базы</h1><p style="margin-top:10px">Все клиенты хранятся только на этом телефоне. Если телефон потеряется или приложение удалят, база пропадёт. Раз в неделю сохраняйте копию, например себе в WhatsApp.</p>
  <p class="mut" style="margin:12px 0 16px">${db.backup?'Последняя копия: '+fd(db.backup):'Копию ещё не делали'}</p>
