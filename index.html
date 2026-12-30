@@ -71,6 +71,7 @@ button.ck::after{content:"";position:absolute;inset:-9px}
 .ad{display:block;font-size:16px;line-height:1.35}
 .dt{display:block;font-size:17px}
 .add{margin-top:10px;min-height:52px;gap:10px}.fix .add{margin:auto}
+#toast{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 48px);padding:6px 14px;font-size:14px;border-radius:10px;bottom:calc(84px + env(safe-area-inset-bottom))}
 </style></head><body><main id="app"></main><div id="toast" role="status"></div>
 <script>
 const KEY='moidodyr_clients_v1',$=s=>document.querySelector(s),app=$('#app');
@@ -146,7 +147,7 @@ function client(c){
  ${s.length?`<div class="card">${s.map((j,i)=>row(c,j,(c.prev||0)+i+1,1)).reverse().join('')}</div>`:''}
  <div class="fix">${addb(c)}</div>`}
 const f=(k,l,v,x='')=>`<label for="${k}">${l}</label><input id="${k}" value="${esc(v)}" autocomplete="off" ${x}>`;
-const dfield=v=>f('date','Дата уборки',v?fd(v):'','inputmode="numeric" maxlength="10" placeholder="Например, 05.03.2027"');
+const dfield=v=>f('date','Дата уборки',v?fd(v):'','inputmode="numeric" maxlength="10"');
 // 30122026, 301226, 3012 или 30.12.2026; пусто = '', ошибка = null
 function rdate(t){t=t.trim();if(!t)return '';let a=t.split(/\D+/).filter(Boolean);if(a.length==1)a=[t.slice(0,2),t.slice(2,4),t.slice(4)].filter(Boolean);
  if(a.length<2||a.length>3)return null;const d=+a[0],m=+a[1],n=new Date();let y=a[2];if(y&&y.length!=2&&y.length!=4)return null;
@@ -158,7 +159,7 @@ const DERR='Дата неправильная. Напишите так: 30.12.20
 function editClient(c){
  let O=(c?c.objs:[{id:'o1',name:'',addr:'',area:''}]).map(o=>({...o}));
  const o=c||{};
- app.innerHTML=bar()+`<h1>${c?'Изменить клиента':'Новый клиент'}</h1>`+(c?'':dfield())+f('name','Имя',o.name)+f('phone','Номер',o.phone,'type="tel" placeholder="0700 123 456"')+
+ app.innerHTML=bar()+`<h1>${c?'Изменить клиента':'Новый клиент'}</h1>`+(c?'':dfield())+f('name','Имя',o.name)+f('phone','Номер',o.phone,'type="tel"')+
  `<div id="bw"></div><div id="obs"></div>`+(o.prev?f('prev','Уборок раньше',o.prev,'inputmode="numeric"'):'')+
  `<label for="note">Заметки</label><textarea id="note">${esc(o.note)}</textarea>${c?'':f('price','Сумма','','inputmode="decimal"')}<p class="err" id="err" role="alert"></p>
  ${c?'<button class="btn del" id="del">Удалить клиента</button>':''}<div class="fix"><button class="btn" id="ok">Сохранить</button></div>`;
@@ -251,7 +252,7 @@ function black(){
  $('#q').oninput=e=>{bq=e.target.value;rs()};rs()}
 function blk(){
  const o=db.black.find(b=>b.id==view.b);if(view.b&&!o){view={p:'black'};return black()}
- app.innerHTML=bar()+`<h1>${o?'Чёрный список':'Добавить в чёрный список'}</h1>`+f('phone','Номер',o&&o.phone,'type="tel" placeholder="0700 123 456"')+f('addr','Адрес',o&&o.addr)+f('name','Имя',o&&o.name)+
+ app.innerHTML=bar()+`<h1>${o?'Чёрный список':'Добавить в чёрный список'}</h1>`+f('phone','Номер',o&&o.phone,'type="tel"')+f('addr','Адрес',o&&o.addr)+f('name','Имя',o&&o.name)+
  `<label for="note">Что случилось</label><textarea id="note">${esc(o&&o.note)}</textarea><p class="err" id="err" role="alert"></p>${o?'<button class="btn del" id="del">Убрать из списка</button>':''}<div class="fix"><button class="btn" id="ok">Сохранить</button></div>`;
  $('#ok').onclick=()=>{const g=k=>$('#'+k).value.trim(),v={phone:g('phone'),addr:g('addr'),name:g('name'),note:g('note')};
   if(!v.phone&&!v.addr){$('#err').textContent='Напишите номер или адрес.';return}
@@ -259,7 +260,7 @@ function blk(){
  if(o)$('#del').onclick=()=>{if(confirm('Убрать из чёрного списка?')&&commit(()=>{db.black=db.black.filter(b=>b!=o)})){back();toast('Убрано из списка')}}}
 function more(){
  app.innerHTML=bar()+`<h1>Копия базы</h1><p style="margin:10px 0">Клиенты хранятся только на этом телефоне. Раз в неделю сохраняйте копию себе в WhatsApp.</p>
- ${db.backup?`<p class="mut" style="margin-bottom:14px">Последняя копия: ${fd(db.backup)}</p>`:''}<button class="btn" id="ex">Сохранить копию</button><button class="btn o" id="im" style="margin-top:12px">Загрузить из копии</button><input type="file" id="fi" accept=".json,application/json" hidden><p class="mut" style="text-align:center;margin-top:26px">Версия 10</p>`;
+ ${db.backup?`<p class="mut" style="margin-bottom:14px">Последняя копия: ${fd(db.backup)}</p>`:''}<button class="btn" id="ex">Сохранить копию</button><button class="btn o" id="im" style="margin-top:12px">Загрузить из копии</button><input type="file" id="fi" accept=".json,application/json" hidden><p class="mut" style="text-align:center;margin-top:26px">Версия 11</p>`;
  $('#ex').onclick=async()=>{const name='Мойдодыр клиенты '+today()+'.json',file=new File([JSON.stringify({...db,backup:today()})],name,{type:'application/json'});
   const done=()=>{db.backup=today();save();if(view.p=='more')more();toast('Копия сохранена')};
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return done()}catch(e){if(e.name=='AbortError')return}}
